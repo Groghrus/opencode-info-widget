@@ -1,0 +1,56 @@
+{
+  "name": "opencode-go-widget",
+  "version": "1.0.0",
+  "description": "TypeScript desktop widget for OpenCode Go usage limits (Windows)",
+  "main": "out/main.js",
+  "author": "Dmitriy Kiselev",
+  "homepage": "https://github.com/Groghrus/opencode-info-widget",
+  "bugs": {
+    "url": "https://github.com/Groghrus/opencode-info-widget/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Groghrus/opencode-info-widget.git"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "npm run build && electron .",
+    "dev": "electron .",
+    "dist:win": "npm run build && electron-builder --win portable --x64",
+    "dist:store": "npm run build && electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "^5.9.3"
+  },
+  "build": {
+    "productName": "OpenCode Go Widget",
+    "publish": {
+      "provider": "github"
+    },
+    "appId": "com.local.opencode-go-widget",
+    "files": [
+      "out/**/*",
+      "src/**/*.html",
+      "src/**/*.css",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": ["portable", "nsis"]
+    },
+    "portable": {
+      "artifactName": "OpenCodeGoWidget.exe"
+    },
+    "nsis": {
+      "artifactName": "OpenCodeGoWidget-Setup-${version}.exe",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "refreshSeconds": 60,
+  "alwaysOnTop": true,
+  "clickThrough": false,
+  "autoLaunch": false,
+  "margin": 24,
+  "apiKey": ""
+}

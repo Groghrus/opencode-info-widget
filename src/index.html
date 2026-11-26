@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; script-src 'self'"
+    />
+    <title>OpenCode Go usage</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="card" id="card">
+      <div class="row" data-meter="rolling">
+        <div class="row-head">
+          <span class="name">5-hour window</span>
+          <span class="badge">—</span>
+          <span class="reset">—</span>
+        </div>
+        <div class="bar"><div class="fill"></div></div>
+      </div>
+
+      <div class="row" data-meter="weekly">
+        <div class="row-head">
+          <span class="name">Weekly</span>
+          <span class="badge">—</span>
+          <span class="reset">—</span>
+        </div>
+        <div class="bar"><div class="fill"></div></div>
+      </div>
+
+      <div class="row" data-meter="monthly">
+        <div class="row-head">
+          <span class="name">Monthly</span>
+          <span class="badge">—</span>
+          <span class="reset">—</span>
+        </div>
+        <div class="bar"><div class="fill"></div></div>
+      </div>
+
+      <div class="status" id="status" hidden></div>
+    </div>
+
+    <script src="../out/src/renderer.js"></script>
+  </body>
+</html>

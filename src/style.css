@@ -1,0 +1,141 @@
+:root {
+  color-scheme: dark;
+  --bg: #1b1b1b;
+  --border: #2d2d2d;
+  --divider: #2b2b2b;
+  --text: #f1f1f1;
+  --muted: #868686;
+  --track: #414141;
+  --good: #22c55e;
+  --good-text: #4ade80;
+  --good-bg: #173522;
+  --warn: #eab308;
+  --warn-text: #facc15;
+  --warn-bg: #3a3214;
+  --danger: #ef4444;
+  --danger-text: #f87171;
+  --danger-bg: #3b1c1c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  font-family: "Segoe UI", "Segoe UI Variable", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.click-through .card {
+  -webkit-app-region: no-drag;
+}
+
+.card {
+  position: relative;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  margin: 8px;
+  padding: 14px 16px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.row + .row {
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid var(--divider);
+}
+
+.row-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 18px;
+}
+
+.name {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.badge {
+  flex: 0 0 auto;
+  min-width: 62px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: 0.1px;
+}
+
+.badge.good {
+  color: var(--good-text);
+  background: var(--good-bg);
+}
+
+.badge.warn {
+  color: var(--warn-text);
+  background: var(--warn-bg);
+}
+
+.badge.danger {
+  color: var(--danger-text);
+  background: var(--danger-bg);
+}
+
+.reset {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.bar {
+  height: 5px;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.fill {
+  width: 0;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--good);
+  transition: width 0.4s ease, background-color 0.3s ease;
+}
+
+.fill.good {
+  background: var(--good);
+}
+
+.fill.warn {
+  background: var(--warn);
+}
+
+.fill.danger {
+  background: var(--danger);
+}
+
+.status {
+  position: absolute;
+  right: 16px;
+  bottom: 4px;
+  font-size: 10px;
+  color: var(--danger-text);
+  white-space: nowrap;
+}
