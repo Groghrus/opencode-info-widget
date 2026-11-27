@@ -73,7 +73,13 @@ function applySettings(): void {
     if (!win.isVisible()) win.show();
     win.webContents.send('settings:update', settings);
   }
-  app.setLoginItemSettings({ openAtLogin: !!settings.autoLaunch });
+  if (app.isPackaged) {
+    app.setLoginItemSettings({ openAtLogin: !!settings.autoLaunch });
+  } else {
+    // В dev-режиме автостарт регистрирует сам electron.exe без пути к приложению,
+    // поэтому при перезагрузке открывается пустое окно Electron. Убираем такую запись.
+    app.setLoginItemSettings({ openAtLogin: false });
+  }
   if (tray) tray.setContextMenu(buildTrayMenu());
 }
 
