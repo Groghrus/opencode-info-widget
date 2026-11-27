@@ -1,6 +1,6 @@
 {
   "name": "opencode-go-widget",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "TypeScript desktop widget for OpenCode Go usage limits (Windows)",
   "main": "out/main.js",
   "author": "Dmitriy Kiselev",
@@ -42,7 +42,10 @@
       "package.json"
     ],
     "win": {
-      "target": ["portable", "nsis"]
+      "target": [
+        "portable",
+        "nsis"
+      ]
     },
     "portable": {
       "artifactName": "OpenCodeGoWidget.exe"
