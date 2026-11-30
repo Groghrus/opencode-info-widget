@@ -1,9 +1,12 @@
 {
   "name": "opencode-go-widget",
-  "version": "1.0.1",
-  "description": "TypeScript desktop widget for OpenCode Go usage limits (Windows)",
+  "version": "1.0.2",
+  "description": "TypeScript desktop widget for OpenCode Go usage limits",
   "main": "out/main.js",
-  "author": "Dmitriy Kiselev",
+  "author": {
+    "name": "Dmitriy Kiselev",
+    "email": "sckdv1988@gmail.com"
+  },
   "homepage": "https://github.com/Groghrus/opencode-info-widget",
   "bugs": {
     "url": "https://github.com/Groghrus/opencode-info-widget/issues"
@@ -17,7 +20,8 @@
     "start": "npm run build && electron .",
     "dev": "electron .",
     "dist:win": "npm run build && electron-builder --win portable --x64",
-    "dist:store": "npm run build && electron-builder --win nsis --x64"
+    "dist:store": "npm run build && electron-builder --win nsis --x64",
+    "dist:linux": "npm run build && electron-builder --linux AppImage deb"
   },
   "dependencies": {
     "electron-updater": "^6.8.11"
@@ -45,6 +49,24 @@
       "target": [
         "portable",
         "nsis"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "artifactName": "OpenCodeGoWidget-${version}-${arch}.${ext}",
+      "executableArgs": [
+        "--ozone-platform=x11",
+        "--disable-gpu",
+        "--no-sandbox"
+      ]
+    },
+    "deb": {
+      "fpm": [
+        "--after-install=build/after-install.sh"
       ]
     },
     "portable": {

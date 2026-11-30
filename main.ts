@@ -15,6 +15,16 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Settings, UsageResponse, UsageWindow, WidgetState } from './shared/types';
 
+// На Ubuntu/GNOME под Wayland управление уровнем окна Electron ограничено.
+// XWayland сохраняет поддержку always-on-top и точного позиционирования.
+if (process.platform === 'linux' && !process.env.OPENCODE_WIDGET_NATIVE_WAYLAND) {
+  app.commandLine.appendSwitch('ozone-platform', 'x11');
+  app.commandLine.appendSwitch('ozone-platform-hint', 'x11');
+  // На некоторых Ubuntu-системах GPU-процесс Electron падает под Wayland/XWayland,
+  // из-за чего прозрачное окно не создаётся, хотя tray продолжает работать.
+  app.disableHardwareAcceleration();
+}
+
 const USAGE_URL = 'https://opencode.ai/inference/go/v1/usage';
 const WINDOW_WIDTH = 380;
 const WINDOW_HEIGHT = 196;
@@ -66,6 +76,59 @@ function persist(patch: Partial<Settings>): void {
   applySettings();
 }
 
+function linuxAutostartPath(): string {
+  return path.join(app.getPath('home'), '.config', 'autostart', 'opencode-go-widget.desktop');
+}
+
+function applyLinuxAutostart(): void {
+  const file = linuxAutostartPath();
+
+  if (!app.isPackaged || !settings.autoLaunch) {
+    try {
+      fs.rmSync(file, { force: true });
+    } catch (error) {
+      console.warn('Не удалось удалить Linux-автозапуск:', (error as Error).message);
+    }
+    return;
+  }
+
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    // Для AppImage нужно сохранять путь к самому AppImage, а не к временному
+    // executable внутри смонтированного образа.
+    const executable = (process.env.APPIMAGE || app.getPath('exe')).replaceAll('"', '\\"');
+    const icon = path.join(APP_ROOT, 'assets', 'tray.png').replaceAll('"', '\\"');
+    fs.writeFileSync(
+      file,
+      [
+        '[Desktop Entry]',
+        'Type=Application',
+        'Name=OpenCode Go Widget',
+        `Exec="${executable}"`,
+        `Icon="${icon}"`,
+        'Terminal=false',
+        'StartupNotify=false',
+        'X-GNOME-Autostart-enabled=true',
+        '',
+      ].join('\n'),
+    );
+  } catch (error) {
+    console.warn('Не удалось настроить Linux-автозапуск:', (error as Error).message);
+  }
+}
+
+function applyAutostart(): void {
+  if (process.platform === 'linux') {
+    applyLinuxAutostart();
+  } else if (app.isPackaged) {
+    app.setLoginItemSettings({ openAtLogin: !!settings.autoLaunch });
+  } else {
+    // В dev-режиме автостарт регистрирует сам electron.exe без пути к приложению,
+    // поэтому при перезагрузке открывается пустое окно Electron. Убираем такую запись.
+    app.setLoginItemSettings({ openAtLogin: false });
+  }
+}
+
 function applySettings(): void {
   if (win && !win.isDestroyed()) {
     win.setAlwaysOnTop(!!settings.alwaysOnTop, 'floating');
@@ -73,13 +136,7 @@ function applySettings(): void {
     if (!win.isVisible()) win.show();
     win.webContents.send('settings:update', settings);
   }
-  if (app.isPackaged) {
-    app.setLoginItemSettings({ openAtLogin: !!settings.autoLaunch });
-  } else {
-    // В dev-режиме автостарт регистрирует сам electron.exe без пути к приложению,
-    // поэтому при перезагрузке открывается пустое окно Electron. Убираем такую запись.
-    app.setLoginItemSettings({ openAtLogin: false });
-  }
+  applyAutostart();
   if (tray) tray.setContextMenu(buildTrayMenu());
 }
 
@@ -132,18 +189,26 @@ function getApiKey(): string | null {
   if (process.env.OPENCODE_API_KEY) return process.env.OPENCODE_API_KEY.trim();
   if (settings.apiKey) return String(settings.apiKey).trim();
 
-  const candidates = [
-    path.join(os.homedir(), '.local', 'share', 'opencode', 'auth.json'),
-    path.join(os.homedir(), '.config', 'opencode', 'auth.json'),
+  const candidates = new Set([
+    path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'), 'opencode', 'auth.json'),
+    path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'opencode', 'auth.json'),
     path.join(process.env.APPDATA || '', 'opencode', 'auth.json'),
-  ];
+  ]);
 
   for (const file of candidates) {
     try {
       const auth = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
-      const entry = auth.opencode as Record<string, unknown> | undefined;
-      const token = entry && (entry.token || entry.apiKey || entry.key);
-      if (token) return String(token);
+      const entry = auth.opencode;
+      const token =
+        typeof entry === 'string'
+          ? entry
+          : entry && typeof entry === 'object'
+            ? (entry as Record<string, unknown>).access ||
+              (entry as Record<string, unknown>).token ||
+              (entry as Record<string, unknown>).apiKey ||
+              (entry as Record<string, unknown>).key
+            : null;
+      if (typeof token === 'string' && token.trim()) return token.trim();
     } catch {
       // файл отсутствует или повреждён — пробуем следующий
     }
@@ -220,6 +285,7 @@ function createWindow(): void {
     resizable: false,
     skipTaskbar: true,
     hasShadow: false,
+    show: true,
     alwaysOnTop: !!settings.alwaysOnTop,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -227,8 +293,32 @@ function createWindow(): void {
       nodeIntegration: false,
     },
   });
+  // Некоторые оконные менеджеры применяют этот флаг только после создания окна.
+  // Повторный вызов особенно важен для Ubuntu/GNOME через XWayland.
+  win.setSkipTaskbar(true);
 
-  win.loadFile(path.join(APP_ROOT, 'src', 'index.html'));
+  win.once('ready-to-show', () => {
+    if (!win || win.isDestroyed()) return;
+    win.show();
+    if (settings.alwaysOnTop) {
+      win.setAlwaysOnTop(true, 'floating');
+      win.moveTop();
+    }
+  });
+  void win.loadFile(path.join(APP_ROOT, 'src', 'index.html')).catch((error: unknown) => {
+    console.error('Не удалось загрузить окно виджета:', error);
+    win?.show();
+  });
+  // Fallback для GNOME/XWayland: ready-to-show иногда не приходит для
+  // прозрачных окон, хотя renderer уже запущен.
+  setTimeout(() => {
+    if (!win || win.isDestroyed()) return;
+    if (!win.isVisible()) win.show();
+    if (settings.alwaysOnTop) {
+      win.setAlwaysOnTop(true, 'floating');
+      win.moveTop();
+    }
+  }, 1000);
   win.on('moved', () => {
     if (!win || win.isDestroyed()) return;
     const [x, y] = win.getPosition();
